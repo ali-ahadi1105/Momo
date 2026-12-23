@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything not explicitly matched
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.goals is list && data.goals.size() <= 3 && (data.goals.size() == 0 || data.goals[0] is string) &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.level is int && data.level >= 1 && data.level <= 1000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        data.waterCups is int && data.waterCups >= 0 && data.waterCups <= 20 &&
+        data.waterGoalCups is int && data.waterGoalCups >= 1 && data.waterGoalCups <= 20 &&
+        data.waterDateKey is string && data.waterDateKey.size() >= 8 && data.waterDateKey.size() <= 20 &&
+        data.currentMood in ['CALM', 'HAPPY', 'TIRED', 'FOCUSED'] &&
+        data.equippedAccessory in ['SPROUT', 'GLASSES', 'BOW', 'NONE'] &&
+        data.blooms is int && data.blooms >= 0 && data.blooms <= 10000 &&
+        (!('lastActiveDateKey' in data) || (data.lastActiveDateKey is string && data.lastActiveDateKey.size() <= 20)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHabit(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.subtitle is string && data.subtitle.size() <= 80 &&
+        data.iconKey in ['STRETCH', 'EYE', 'BREATH', 'WATER', 'WALK', 'JOURNAL', 'READ', 'CUSTOM'] &&
+        data.completedDateKey is string && data.completedDateKey.size() <= 20 &&
+        data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 10000 &&
+        data.xpReward is int && data.xpReward >= 1 && data.xpReward <= 200 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPlannerTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+        data.category in ['FOCUS', 'BREAK', 'WELLNESS', 'ADMIN'] &&
+        data.status in ['PENDING', 'DONE'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.taskTitle is string && data.taskTitle.size() <= 100 &&
+        data.mode in ['POMODORO', 'SHORT_BREAK', 'LONG_BREAK'] &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+        data.ambientSound is string && data.ambientSound.size() <= 40 &&
+        data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 500 &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+        data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.sender in ['USER', 'MOMO'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+        (!('suggestedTasks' in data) || (
+          data.suggestedTasks is list &&
+          data.suggestedTasks.size() <= 8 &&
+          (data.suggestedTasks.size() == 0 || data.suggestedTasks[0] is map)
+        )) &&
+        data.planAdded in ['NO', 'YES'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Profile Document ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'goals', 'xp', 'level', 'streakDays',
+          'waterCups', 'waterGoalCups', 'waterDateKey', 'currentMood',
+          'equippedAccessory', 'blooms', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'goals', 'xp', 'level', 'streakDays',
+          'waterCups', 'waterGoalCups', 'waterDateKey', 'currentMood',
+          'equippedAccessory', 'blooms', 'lastActiveDateKey', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'goals', 'xp', 'level', 'streakDays',
+          'waterCups', 'waterGoalCups', 'waterDateKey', 'currentMood',
+          'equippedAccessory', 'blooms', 'lastActiveDateKey', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Habits Subcollection ---
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(habitId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'subtitle', 'iconKey', 'completedDateKey',
+            'streakCount', 'xpReward', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'subtitle', 'iconKey', 'completedDateKey',
+            'streakCount', 'xpReward', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidHabit(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(habitId) &&
+          isValidHabit(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completedDateKey', 'streakCount', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'iconKey', 'xpReward', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      // --- Planner Tasks Subcollection ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'durationMinutes', 'category', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'durationMinutes', 'category', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPlannerTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidPlannerTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'durationMinutes', 'category', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // --- Focus Sessions Subcollection ---
+      match /focusSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          incoming().keys().hasAll([
+            'userId', 'taskTitle', 'mode', 'durationMinutes', 'ambientSound',
+            'xpEarned', 'dateKey', 'dayOfWeek', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'taskTitle', 'mode', 'durationMinutes', 'ambientSound',
+            'xpEarned', 'dateKey', 'dayOfWeek', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidFocusSession(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // --- Momo AI Chat Messages Subcollection ---
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll([
+            'userId', 'sender', 'text', 'planAdded', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'sender', 'text', 'suggestedTasks', 'planAdded', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidChatMessage(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['planAdded', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+
+    // --- Silent Co-Focus Room Presence (no chat, strictly validated member docs) ---
+    match /coFocusRooms/{roomId}/members/{memberId} {
+      allow get, list: if isSignedIn() && isValidId(roomId);
+      allow create, update: if isOwner(memberId) &&
+        isValidId(roomId) &&
+        isValidId(memberId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'equippedAccessory', 'status', 'remainingMinutes', 'waveNonce', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'equippedAccessory', 'status', 'remainingMinutes', 'waveNonce', 'updatedAt'
+        ]) &&
+        incoming().userId == memberId &&
+        incoming().displayName is string && incoming().displayName.size() >= 1 && incoming().displayName.size() <= 32 &&
+        incoming().equippedAccessory in ['SPROUT', 'GLASSES', 'BOW', 'NONE'] &&
+        incoming().status in ['READY', 'FOCUSING'] &&
+        incoming().remainingMinutes is int && incoming().remainingMinutes >= 0 && incoming().remainingMinutes <= 180 &&
+        incoming().waveNonce is int &&
+        isValidTimestamp(incoming().updatedAt);
+      allow delete: if isOwner(memberId) && isValidId(memberId) && isValidId(roomId);
+    }
+  }
+}

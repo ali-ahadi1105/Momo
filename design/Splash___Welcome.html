@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Momo — Splash &amp; Welcome</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="437b334c06352d9d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#FFFBF7',
+        'on-background': '#302D3A',
+        'surface': '#FFFFFF',
+        'on-surface': '#302D3A',
+        'surface-container-low': '#FFF5F8',
+        'surface-container': '#F7F1FF',
+        'surface-container-high': '#EFE7FF',
+        'surface-variant': '#F3ECFF',
+        'on-surface-variant': '#605C6B',
+        'primary': '#6E56CF',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAE2FF',
+        'on-primary-container': '#240B6B',
+        'brand-purple': '#A78BFA',
+        'on-brand-purple': '#1F0A5C',
+        'secondary': '#C4B5FD',
+        'on-secondary': '#1F0A5C',
+        'secondary-container': '#F5F0FF',
+        'on-secondary-container': '#352469',
+        'accent': '#FFAEBC',
+        'on-accent': '#4A1220',
+        'accent-container': '#FFE8EE',
+        'on-accent-container': '#4A1220',
+        'success': '#8CE0B8',
+        'on-success': '#002918',
+        'success-container': '#E3FAEF',
+        'on-success-container': '#003822',
+        'warning': '#FFE082',
+        'on-warning': '#2B2100',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'outline': '#938E9E',
+        'outline-variant': '#ECE6F6',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'timer': ['"Red Hat Mono"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'timer-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '600' }],
+        'timer-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '120ms',
+        'card-enter': '260ms',
+        'mascot-bounce': '320ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'card-enter': '0ms',
+        'mascot-bounce': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'mascot-bounce': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-screen bg-background text-on-background flex flex-col justify-between max-w-[390px] mx-auto px-page-margin py-2xl">
+    <!-- Top Progress & Skip -->
+    <header class="flex items-center justify-between gap-md">
+      <div class="flex items-center gap-xs" aria-label="Onboarding step 1 of 3">
+        <span class="w-6 h-2 rounded-full bg-primary"></span>
+        <span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+        <span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+      </div>
+      <a href="../home-dashboard/HomeDashboard.html" class="px-md py-xs rounded-full text-on-surface-variant hover:bg-surface-container font-body text-label-lg" data-design-text-token="label-lg">Skip</a>
+    </header>
+
+    <!-- Mascot & Hero -->
+    <main class="flex flex-col items-center text-center gap-2xl my-auto py-lg">
+      <div class="w-64 h-64 rounded-full bg-primary-container p-sm flex items-center justify-center overflow-hidden">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSq6pRbT2uvxTy0IiO0NkTeDWq6xf_gPluMaF5eYvEVu6Y2NIQeULwuYrIzwNwR3GjGGUhawUOa_7UYO3zjPscGi4vk5BY90cNVhXaQDEmzjj3gFEw_bafRzeDVmlPjQVbWLZixP579uWzm9m7OW68dpU8Ogr2ein1Yov6KMYaoqkVckhM9VvxYF1Upe4FfSnzuUe9i52dkzVIxJxwsq-_SwdqmvL7p00dN40Ullkbk-xPiA" alt="Momo, your cozy focus and wellness buddy, waving hello" class="w-full h-full object-cover rounded-full" data-stitch-original-src="08c0b09843b479e3===../../images/momo_idle.jpg">
+      </div>
+
+      <div class="flex flex-col items-center gap-sm">
+        <h1 class="font-headline text-display-lg-mobile text-on-background text-balance" data-design-text-token="display-lg-mobile">
+          A little buddy for your big goals.
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-md">
+          Calm focus sprints, gentle hydration, and a cozy Focus Garden with Momo.
+        </p>
+      </div>
+
+      <!-- Minimal Goal Pills -->
+      <section class="w-full flex flex-col items-center gap-sm" aria-label="Choose your main focus">
+        <div class="flex flex-wrap justify-center gap-sm" id="goal-chips">
+          <button type="button" data-goal="focus" class="goal-chip inline-flex items-center gap-xs px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-sm transition-transform duration-tap-feedback active:scale-95">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">timer</span>
+            <span data-design-text-token="label-sm">Deep focus</span>
+          </button>
+          <button type="button" data-goal="habits" class="goal-chip inline-flex items-center gap-xs px-lg py-sm rounded-full bg-accent-container text-on-accent-container font-body text-label-sm transition-transform duration-tap-feedback active:scale-95">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">water_drop</span>
+            <span data-design-text-token="label-sm">Healthy habits</span>
+          </button>
+          <button type="button" data-goal="planning" class="goal-chip inline-flex items-center gap-xs px-lg py-sm rounded-full bg-success-container text-on-success-container font-body text-label-sm transition-transform duration-tap-feedback active:scale-95">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-sm">Calm planning</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Primary Actions -->
+    <footer class="flex flex-col gap-md">
+      <!-- COMPONENT: button-primary -->
+      <a href="../home-dashboard/HomeDashboard.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-[52px] px-2xl py-md rounded-full bg-primary text-on-primary shadow-sm hover:opacity-95 active:scale-95 transition-transform duration-tap-feedback">
+        <span class="font-body text-label-lg" data-design-text-token="label-lg">Meet Momo &amp; start</span>
+      </a>
+      <div class="flex items-center justify-between gap-md pt-xs">
+        <a href="../home-dashboard/HomeDashboard.html" class="font-body text-label-lg text-primary hover:underline" data-design-text-token="label-lg">Continue as guest</a>
+        <a href="../home-dashboard/HomeDashboard.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface" data-design-text-token="label-lg">I have an account</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    document.querySelectorAll('.goal-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isActive = btn.classList.contains('bg-primary');
+        if (isActive) {
+          btn.classList.remove('bg-primary', 'text-on-primary');
+          btn.classList.add('bg-surface-container', 'text-on-surface', 'border', 'border-outline-variant');
+        } else {
+          btn.classList.remove('bg-surface-container', 'text-on-surface', 'border', 'border-outline-variant');
+          btn.classList.add('bg-primary', 'text-on-primary');
+        }
+      });
+    });
+  </script>
+
+
+</body></html>

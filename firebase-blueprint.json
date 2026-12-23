@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Per-user wellness profile, Momo companion level, XP, hydration, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the home greeting."
+        },
+        "goals": {
+          "type": "array",
+          "description": "Up to 3 selected onboarding focus goals."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total earned experience points."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current Momo companion level."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Active daily focus/wellness streak count."
+        },
+        "waterCups": {
+          "type": "integer",
+          "description": "Glasses of water logged for waterDateKey."
+        },
+        "waterGoalCups": {
+          "type": "integer",
+          "description": "Daily hydration goal in glasses (250 ml each)."
+        },
+        "waterDateKey": {
+          "type": "string",
+          "description": "ISO date key for water intake tracking (YYYY-MM-DD)."
+        },
+        "currentMood": {
+          "type": "string",
+          "enum": ["CALM", "HAPPY", "TIRED", "FOCUSED"],
+          "description": "Latest gentle mood check-in."
+        },
+        "equippedAccessory": {
+          "type": "string",
+          "enum": ["SPROUT", "GLASSES", "BOW", "NONE"],
+          "description": "Selected wardrobe accessory for Momo."
+        },
+        "blooms": {
+          "type": "integer",
+          "description": "Number of blooms grown in the Focus Garden."
+        },
+        "lastActiveDateKey": {
+          "type": "string",
+          "description": "Optional ISO date key for the last active day used to advance streakDays."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "goals",
+        "xp",
+        "level",
+        "streakDays",
+        "waterCups",
+        "waterGoalCups",
+        "waterDateKey",
+        "currentMood",
+        "equippedAccessory",
+        "blooms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A daily wellness habit belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Habit display title."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Short habit duration or timing description."
+        },
+        "iconKey": {
+          "type": "string",
+          "enum": ["STRETCH", "EYE", "BREATH", "WATER", "WALK", "JOURNAL", "READ", "CUSTOM"],
+          "description": "Icon identifier mapped to Material Symbols."
+        },
+        "completedDateKey": {
+          "type": "string",
+          "description": "ISO date key when last completed, or empty string."
+        },
+        "streakCount": {
+          "type": "integer",
+          "description": "Consecutive completion count."
+        },
+        "xpReward": {
+          "type": "integer",
+          "description": "XP awarded when completing the habit."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "subtitle",
+        "iconKey",
+        "completedDateKey",
+        "streakCount",
+        "xpReward",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlannerTask": {
+      "title": "Planner Task",
+      "description": "A focus block or planned task created manually or by Momo AI Buddy.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short actionable task title."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Planned sprint duration in minutes."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["FOCUS", "BREAK", "WELLNESS", "ADMIN"],
+          "description": "Task category badge."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "DONE"],
+          "description": "Task completion status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "durationMinutes",
+        "category",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "Focus Session",
+      "description": "Completed Pomodoro or break session recorded for progress analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "taskTitle": {
+          "type": "string",
+          "description": "Label of the focused task."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["POMODORO", "SHORT_BREAK", "LONG_BREAK"],
+          "description": "Timer mode."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Session duration in minutes."
+        },
+        "ambientSound": {
+          "type": "string",
+          "description": "Ambient soundscape selected during session."
+        },
+        "xpEarned": {
+          "type": "integer",
+          "description": "XP granted on session completion."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "ISO date key (YYYY-MM-DD)."
+        },
+        "dayOfWeek": {
+          "type": "integer",
+          "description": "Day index 1 (Monday) through 7 (Sunday)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "taskTitle",
+        "mode",
+        "durationMinutes",
+        "ambientSound",
+        "xpEarned",
+        "dateKey",
+        "dayOfWeek",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Persisted conversation turn with Momo AI Buddy including optional structured task plan.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["USER", "MOMO"],
+          "description": "Message author."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "suggestedTasks": {
+          "type": "array",
+          "description": "Optional list of structured planned tasks returned by Gemini."
+        },
+        "planAdded": {
+          "type": "string",
+          "enum": ["NO", "YES"],
+          "description": "Whether the suggested tasks were added to the user planner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "sender",
+        "text",
+        "planAdded",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user wellness profile and Momo companion progress."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User-scoped daily wellness habits."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/PlannerTask" },
+      "description": "User-scoped focus planner tasks."
+    },
+    "/users/{userId}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "User-scoped completed focus and break sessions."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-scoped Momo AI Buddy chat history."
+    }
+  }
+}

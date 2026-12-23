@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Momo</string>
+    <string name="welcome_headline">A little buddy for your big goals.</string>
+    <string name="welcome_subtitle">Calm focus sprints, gentle hydration, and a cozy Focus Garden with Momo.</string>
+    <string name="welcome_cta">Meet Momo &amp; start</string>
+    <string name="welcome_sign_in_google">Continue with Google</string>
+    <string name="welcome_have_account">I have an account</string>
+    <string name="welcome_goal_focus">Deep focus</string>
+    <string name="welcome_goal_habits">Healthy habits</string>
+    <string name="welcome_goal_planning">Calm planning</string>
+    <string name="welcome_google_note">Signs in with Google to save your garden, habits, and AI plans.</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_habits">Habits</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_momo">Momo</string>
+
+    <string name="cd_momo_waving">Momo, your cozy focus and wellness buddy, waving hello</string>
+    <string name="cd_momo_focus">Momo wearing tiny glasses and focusing with a notebook</string>
+    <string name="cd_momo_water">Momo hugging a sparkling glass of water</string>
+    <string name="cd_momo_garden">Momo watering lavender sprouts in the sunlit Focus Garden</string>
+    <string name="cd_notifications">Reminders and account menu</string>
+    <string name="cd_timer_settings">Focus timer settings</string>
+    <string name="cd_add_habit">Create new habit</string>
+    <string name="cd_send_message">Send message to Momo</string>
+    <string name="cd_end_session">End focus session</string>
+    <string name="cd_refresh_insight">Refresh weekly insight</string>
+</resources>

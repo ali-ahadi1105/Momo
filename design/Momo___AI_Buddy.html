@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Momo — Momo &amp; AI Buddy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="437b334c06352d9d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#FFFBF7',
+        'on-background': '#302D3A',
+        'surface': '#FFFFFF',
+        'on-surface': '#302D3A',
+        'surface-container-low': '#FFF5F8',
+        'surface-container': '#F7F1FF',
+        'surface-container-high': '#EFE7FF',
+        'surface-variant': '#F3ECFF',
+        'on-surface-variant': '#605C6B',
+        'primary': '#6E56CF',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAE2FF',
+        'on-primary-container': '#240B6B',
+        'brand-purple': '#A78BFA',
+        'on-brand-purple': '#1F0A5C',
+        'secondary': '#C4B5FD',
+        'on-secondary': '#1F0A5C',
+        'secondary-container': '#F5F0FF',
+        'on-secondary-container': '#352469',
+        'accent': '#FFAEBC',
+        'on-accent': '#4A1220',
+        'accent-container': '#FFE8EE',
+        'on-accent-container': '#4A1220',
+        'success': '#8CE0B8',
+        'on-success': '#002918',
+        'success-container': '#E3FAEF',
+        'on-success-container': '#003822',
+        'warning': '#FFE082',
+        'on-warning': '#2B2100',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'outline': '#938E9E',
+        'outline-variant': '#ECE6F6',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'timer': ['"Red Hat Mono"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'timer-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '600' }],
+        'timer-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '120ms',
+        'card-enter': '260ms',
+        'mascot-bounce': '320ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'card-enter': '0ms',
+        'mascot-bounce': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'mascot-bounce': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-screen bg-background text-on-background flex flex-col max-w-[390px] mx-auto relative pb-24">
+    <!-- Top Header -->
+    <header class="px-page-margin pt-xl pb-md flex items-center justify-between gap-md">
+      <div>
+        <p class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Focus Garden · Level 4</p>
+        <h1 class="font-headline text-headline-md text-on-background" data-design-text-token="headline-md">Momo &amp; AI Buddy</h1>
+      </div>
+      <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-body text-label-sm shrink-0">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">checkroom</span>
+        <span data-design-text-token="label-sm">Wardrobe</span>
+      </button>
+    </header>
+
+    <main class="px-page-margin flex-1 flex flex-col gap-md">
+      <!-- Focus Garden Banner Card -->
+      <section class="bg-surface-container rounded-2xl overflow-hidden">
+        <div class="h-40 w-full overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrALTcvleFAZPmBNmInc2aPaANBjUaH-jF9V2vYp1mkVhya1epbhxLrbDhQxhwE-LA_Lg-pFUfkxlJ31s0fzcPuWManqCO68OtsSZ01UP5rnBWj6fccgv-2IYXE7G38VuhLCElXJ-wwd_pil8vG22DNz51IrTTWe3m79oUhwn3MawPE1Eh_u3UzXS-zar--1T8_uCpYn1dnAdJO5ePGZG27j4kxrJw0l5FaL1EGFWOiKqys6LVvi" alt="Momo tending to the Focus Garden" class="w-full h-full object-cover" data-stitch-original-src="022480e92ab1453c===../../images/momo_garden.jpg">
+        </div>
+        <div class="p-md flex items-center justify-between gap-md">
+          <div>
+            <p class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Lavender Sprout Garden</p>
+            <p class="font-body text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">260 XP to Level 5 bloom</p>
+          </div>
+          <span class="px-md py-xs rounded-full bg-success-container text-on-success-container font-body text-label-sm" data-design-text-token="label-sm">3 blooms</span>
+        </div>
+      </section>
+
+      <!-- AI Conversation Stream -->
+      <section class="flex flex-col gap-md flex-1" aria-label="AI Buddy conversation">
+        <!-- User Message -->
+        <div class="self-end max-w-[82%] bg-primary text-on-primary rounded-xl rounded-br-sm px-lg py-md">
+          <p class="font-body text-body-md text-balance" data-design-text-token="body-md">
+            I have a lot to finish before 5 PM and feel scattered. Can you help me plan?
+          </p>
+        </div>
+
+        <!-- Momo AI Structured Response -->
+        <div class="flex items-start gap-sm">
+          <div class="w-9 h-9 rounded-full bg-surface-variant overflow-hidden shrink-0 border border-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSq6pRbT2uvxTy0IiO0NkTeDWq6xf_gPluMaF5eYvEVu6Y2NIQeULwuYrIzwNwR3GjGGUhawUOa_7UYO3zjPscGi4vk5BY90cNVhXaQDEmzjj3gFEw_bafRzeDVmlPjQVbWLZixP579uWzm9m7OW68dpU8Ogr2ein1Yov6KMYaoqkVckhM9VvxYF1Upe4FfSnzuUe9i52dkzVIxJxwsq-_SwdqmvL7p00dN40Ullkbk-xPiA" alt="Momo avatar" class="w-full h-full object-cover" data-stitch-original-src="08c0b09843b479e3===../../images/momo_idle.jpg">
+          </div>
+          <div class="flex-1 bg-surface rounded-xl rounded-tl-sm p-lg border border-outline-variant flex flex-col gap-md">
+            <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+              Let&#39;s keep it gentle and realistic. Here is a calm 3-block afternoon plan:
+            </p>
+            <ul class="flex flex-col gap-sm">
+              <li class="p-sm rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-sm">
+                <span class="font-body text-label-lg text-on-surface" data-design-text-token="label-lg">1. Draft Q3 roadmap</span>
+                <span class="font-mono text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">25m</span>
+              </li>
+              <li class="p-sm rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-sm">
+                <span class="font-body text-label-lg text-on-surface" data-design-text-token="label-lg">2. Water + stretch break</span>
+                <span class="font-mono text-label-sm text-on-success-container tabular-nums" data-design-text-token="label-sm">5m</span>
+              </li>
+              <li class="p-sm rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-sm">
+                <span class="font-body text-label-lg text-on-surface" data-design-text-token="label-lg">3. Reply to design review</span>
+                <span class="font-mono text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">20m</span>
+              </li>
+            </ul>
+            <button type="button" id="apply-plan-btn" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:opacity-95">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">playlist_add_check</span>
+              <span data-design-text-token="label-lg">Add 3 tasks to planner</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Prompt Input Bar -->
+      <div class="flex items-center gap-sm pt-xs">
+        <div class="relative flex-1 flex items-center">
+          <span class="material-symbols-outlined absolute left-lg text-primary text-[20px]" aria-hidden="true">auto_awesome</span>
+          <input type="text" placeholder="Ask Momo to plan or break down..." aria-label="Ask Momo AI Buddy" class="w-full min-h-[48px] pl-3xl pr-lg py-sm rounded-full bg-surface text-on-surface border border-outline-variant placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary-container focus:outline-none font-body text-body-md">
+        </div>
+        <button type="button" aria-label="Send message to Momo" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary text-on-primary shrink-0 shadow-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Shared Bottom Navigation Bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface border-t border-outline-variant px-sm py-sm z-30">
+      <ul class="grid grid-cols-5 items-center">
+        <li>
+          <a href="../home-dashboard/HomeDashboard.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+            <span class="px-md py-xs rounded-full flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+            </span>
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">Home</span>
+          </a>
+        </li>
+        <li>
+          <a href="../focus-timer/FocusTimer.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+            <span class="px-md py-xs rounded-full flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timer</span>
+            </span>
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">Focus</span>
+          </a>
+        </li>
+        <li>
+          <a href="../habits-wellness/HabitsWellness.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+            <span class="px-md py-xs rounded-full flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">favorite</span>
+            </span>
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">Habits</span>
+          </a>
+        </li>
+        <li>
+          <a href="../statistics-progress/StatisticsProgress.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+            <span class="px-md py-xs rounded-full flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            </span>
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">Stats</span>
+          </a>
+        </li>
+        <li>
+          <a href="../momo-ai-buddy/MomoAiBuddy.html" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary">
+            <span class="px-md py-xs rounded-full bg-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+            </span>
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">Momo</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    document.getElementById('apply-plan-btn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      btn.classList.remove('bg-primary', 'text-on-primary');
+      btn.classList.add('bg-success-container', 'text-on-success-container');
+      btn.querySelector('span[data-design-text-token]').textContent = 'Added to today\'s planner';
+    });
+  </script>
+
+
+</body></html>

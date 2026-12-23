@@ -1,0 +1,6 @@
+{
+  "name": "Momo",
+  "description": "Cozy focus timer, daily habits and wellness tracker, progress stats, and AI planning buddy with Momo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
