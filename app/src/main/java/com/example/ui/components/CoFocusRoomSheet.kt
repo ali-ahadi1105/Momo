@@ -176,6 +176,7 @@ fun CoFocusRoomSheet(
                                         motionState = if (member.status == "FOCUSING") MomoMotionState.FOCUS_RUNNING else MomoMotionState.FOCUSED,
                                         actionClipOverride = MomoActionClip.FOCUS,
                                         interactiveBounce = true,
+                                        animateFrames = false,
                                     )
                                     Text(
                                         text = member.displayName,

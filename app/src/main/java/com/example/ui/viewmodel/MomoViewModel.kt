@@ -89,6 +89,7 @@ class MomoViewModel(
     private val selectedGoals: List<String>,
     private val preferences: MomoPreferences? = null,
     private val timerBridge: TimerServiceBridge? = null,
+    private val coFocusRepo: CoFocusRepository? = null,
     private val onReminderToggled: ((waterEnabled: Boolean, habitEnabled: Boolean) -> Unit)? = null,
 ) : ViewModel() {
 
@@ -184,7 +185,6 @@ class MomoViewModel(
     val brainDumpPlan: StateFlow<BrainDumpPlan?> = _brainDumpPlan.asStateFlow()
 
     // Co-Focus Room state
-    private val coFocusRepo = CoFocusRepository()
     private val _coFocusRoomCode = MutableStateFlow<String?>(null)
     val coFocusRoomCode: StateFlow<String?> = _coFocusRoomCode.asStateFlow()
 
@@ -463,7 +463,11 @@ class MomoViewModel(
             _coFocusError.value = "Sign in with Google to open a live Co-Focus room."
             return
         }
-        val code = coFocusRepo.generateRoomCode()
+        val repo = coFocusRepo ?: run {
+            _coFocusError.value = "Co-Focus rooms are unavailable right now."
+            return
+        }
+        val code = repo.generateRoomCode()
         joinCoFocusRoom(code, profile)
     }
 
@@ -473,7 +477,11 @@ class MomoViewModel(
             _coFocusError.value = "Sign in with Google to join a live Co-Focus room."
             return
         }
-        val code = coFocusRepo.normalizeRoomCode(rawCode)
+        val repo = coFocusRepo ?: run {
+            _coFocusError.value = "Co-Focus rooms are unavailable right now."
+            return
+        }
+        val code = repo.normalizeRoomCode(rawCode)
         if (code.length < 4) {
             _coFocusError.value = "Enter a valid 4-8 character room code."
             return
@@ -482,13 +490,13 @@ class MomoViewModel(
         _coFocusRoomCode.value = code
         coFocusListenJob?.cancel()
         coFocusListenJob = viewModelScope.launch {
-            coFocusRepo.observeRoomMembers(code)
+            repo.observeRoomMembers(code)
                 .catch { e -> _coFocusError.value = e.localizedMessage ?: "Couldn't load room." }
                 .collect { _coFocusMembers.value = it }
         }
         viewModelScope.launch {
             val state = _timerState.value
-            coFocusRepo.joinOrUpdateMember(
+            repo.joinOrUpdateMember(
                 roomCode = code,
                 userId = profile.userId.ifBlank { profile.id },
                 displayName = profile.displayName,
@@ -502,11 +510,12 @@ class MomoViewModel(
     }
 
     fun sendSilentCoFocusWave() {
+        val repo = coFocusRepo ?: return
         val code = _coFocusRoomCode.value ?: return
         val profile = currentProfile() ?: return
         val state = _timerState.value
         viewModelScope.launch {
-            coFocusRepo.joinOrUpdateMember(
+            repo.joinOrUpdateMember(
                 roomCode = code,
                 userId = profile.userId.ifBlank { profile.id },
                 displayName = profile.displayName,
@@ -524,7 +533,7 @@ class MomoViewModel(
         coFocusListenJob?.cancel()
         _coFocusRoomCode.value = null
         _coFocusMembers.value = emptyList()
-        if (code != null && profile != null) {
+        if (code != null && profile != null && coFocusRepo != null) {
             viewModelScope.launch {
                 coFocusRepo.leaveRoom(code, profile.userId.ifBlank { profile.id })
             }

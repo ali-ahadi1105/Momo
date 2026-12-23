@@ -204,6 +204,7 @@ fun MomoAiBuddyScreen(
                                         motionState = if (isBusy) MomoMotionState.THINKING else MomoMotionState.CALM,
                                         actionClipOverride = MomoActionClip.THINK,
                                         interactiveBounce = true,
+                                        animateFrames = isBusy,
                                     )
                                     Column {
                                         Text(
@@ -292,7 +293,7 @@ fun MomoAiBuddyScreen(
                                         contentDescription = "Momo",
                                         size = 42.dp,
                                         actionClipOverride = MomoActionClip.THINK,
-                                        animateFrames = isBusy,
+                                        animateFrames = false,
                                     )
                                     Text(
                                         text = if (s.isRtl) "سلام! امروز چه چیزی برایت سنگین است؟" else "Hi! What feels heavy or scattered today?",

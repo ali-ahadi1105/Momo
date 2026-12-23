@@ -52,6 +52,7 @@ import com.example.core.ThemeMode
 import com.example.core.attemptAutoSignIn
 import com.example.core.configureAppCheck
 import com.example.core.signOutUser
+import com.example.data.CoFocusRepository
 import com.example.data.LocalGuestMomoDataSource
 import com.example.data.MomoAiRepository
 import com.example.data.MomoRepository
@@ -77,6 +78,8 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class AndroidTimerServiceBridge(private val appContext: Context) : TimerServiceBridge {
     override val snapshot: StateFlow<ServiceTimerSnapshot> = FocusTimerService.timerSnapshot
@@ -278,6 +281,7 @@ private fun MomoAppRoot(
                                         selectedGoals = selectedGoals.toList(),
                                         preferences = preferences,
                                         timerBridge = timerBridge,
+                                        coFocusRepo = if (activeUser != null) CoFocusRepository(context.applicationContext) else null,
                                         onReminderToggled = { waterEnabled, habitEnabled ->
                                             MomoNotificationHelper.scheduleWaterReminder(context.applicationContext, waterEnabled)
                                             MomoNotificationHelper.scheduleHabitReminder(context.applicationContext, habitEnabled)
@@ -353,7 +357,6 @@ private fun MomoAuthenticatedShell(
     val tasksState by viewModel.tasksState.collectAsStateWithLifecycle()
     val sessionsState by viewModel.sessionsState.collectAsStateWithLifecycle()
     val chatState by viewModel.chatState.collectAsStateWithLifecycle()
-    val timerState by viewModel.timerState.collectAsStateWithLifecycle()
     val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
     val aiBusy by viewModel.aiBusy.collectAsStateWithLifecycle()
     val aiError by viewModel.aiError.collectAsStateWithLifecycle()
@@ -366,13 +369,27 @@ private fun MomoAuthenticatedShell(
     val coFocusMembers by viewModel.coFocusMembers.collectAsStateWithLifecycle()
     val coFocusError by viewModel.coFocusError.collectAsStateWithLifecycle()
 
+    // Minute-granularity stream so the shell and widget never recompose/refresh every second.
+    val widgetTimerSummary by remember(viewModel) {
+        viewModel.timerState
+            .map { state ->
+                val minuteLabel = if (state.isRunning) {
+                    val mins = ((state.remainingSeconds + 59) / 60).coerceAtLeast(1)
+                    "${mins}m left"
+                } else {
+                    ""
+                }
+                state.isRunning to minuteLabel
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false to "")
+
     val profile = (profileState as? UiState.Success)?.data
     val habits = (habitsState as? UiState.Success)?.data.orEmpty()
     val tasks = (tasksState as? UiState.Success)?.data.orEmpty()
     val sessions = (sessionsState as? UiState.Success)?.data.orEmpty()
     val messages = (chatState as? UiState.Success)?.data.orEmpty()
     val gentleToday = settingsState.isGentleToday()
-    val activeTimerMinute = if (timerState.isRunning) DateUtils.formatTimer(timerState.remainingSeconds) else ""
 
     // Apply any +1 Water taps made from the Home Screen widget once profile loads
     LaunchedEffect(profile?.id) {
@@ -381,17 +398,30 @@ private fun MomoAuthenticatedShell(
         }
     }
 
-    // Sync live profile, gentle mode, and running timer into Home Screen widget snapshot
-    LaunchedEffect(profile, gentleToday, timerState.isRunning, activeTimerMinute) {
+    // Throttle widget writes/broadcasts strictly to minute, mode, or profile summary changes.
+    val widgetName = profile?.displayName?.substringBefore(" ")?.ifBlank { "Friend" }.orEmpty()
+    val widgetStreak = profile?.streakDays?.toInt() ?: 0
+    val widgetWaterGoal = profile?.waterGoalCups?.toInt() ?: 8
+    val widgetWaterToday = remember(profile?.waterDateKey, profile?.waterCups) {
+        val today = DateUtils.todayDateKey()
+        if (profile?.waterDateKey == today) profile.waterCups.toInt() else 0
+    }
+    LaunchedEffect(
+        profile != null,
+        widgetName,
+        widgetStreak,
+        widgetWaterToday,
+        widgetWaterGoal,
+        gentleToday,
+        widgetTimerSummary,
+    ) {
         if (profile != null) {
-            val today = DateUtils.todayDateKey()
-            val waterToday = if (profile.waterDateKey == today) profile.waterCups.toInt() else 0
             preferences.saveWidgetSnapshot(
-                displayName = profile.displayName.substringBefore(" ").ifBlank { "Friend" },
-                streakDays = profile.streakDays.toInt(),
-                waterCups = waterToday,
-                waterGoal = profile.waterGoalCups.toInt(),
-                timerLabel = activeTimerMinute,
+                displayName = widgetName,
+                streakDays = widgetStreak,
+                waterCups = widgetWaterToday,
+                waterGoal = widgetWaterGoal,
+                timerLabel = widgetTimerSummary.second,
                 gentleMode = gentleToday,
             )
             MomoAppWidgetProvider.requestRefresh(context)
@@ -429,7 +459,6 @@ private fun MomoAuthenticatedShell(
                             tasks = tasks,
                             sessions = sessions,
                             messages = messages,
-                            timerState = timerState,
                             settingsState = settingsState,
                             aiBusy = aiBusy,
                             aiError = aiError,
@@ -474,7 +503,6 @@ private fun MomoAuthenticatedShell(
                         tasks = tasks,
                         sessions = sessions,
                         messages = messages,
-                        timerState = timerState,
                         settingsState = settingsState,
                         aiBusy = aiBusy,
                         aiError = aiError,
@@ -526,10 +554,13 @@ private fun MomoAuthenticatedShell(
         val customRecipes = remember(settingsState.savedMixerRecipesRaw) {
             SoundRecipe.parseCustomRecipes(settingsState.savedMixerRecipesRaw)
         }
+        val ambientEnabled by remember(viewModel) {
+            viewModel.timerState.map { it.ambientEnabled }.distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = settingsState.ambientEnabled)
         SoundMixerSheet(
             activeLayers = settingsState.activeMixerLayers,
             customRecipes = customRecipes,
-            isAmbientEnabled = timerState.ambientEnabled,
+            isAmbientEnabled = ambientEnabled,
             errorMessage = null,
             onToggleLayer = { viewModel.toggleMixerLayer(it) },
             onLayerVolumeChange = { sound, vol -> viewModel.setMixerLayerVolume(sound, vol) },
@@ -541,6 +572,11 @@ private fun MomoAuthenticatedShell(
     }
 
     if (showCoFocusSheet) {
+        val coFocusTimer by remember(viewModel) {
+            viewModel.timerState
+                .map { state -> ((state.remainingSeconds + 59) / 60).coerceAtLeast(1) to state.isRunning }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = 25 to false)
         CoFocusRoomSheet(
             isGuestMode = viewModel.isGuestMode,
             activeRoomCode = coFocusRoomCode,
@@ -548,8 +584,8 @@ private fun MomoAuthenticatedShell(
             errorMessage = coFocusError,
             myDisplayName = profile?.displayName.orEmpty().ifBlank { "Friend" },
             myAccessory = profile?.equippedAccessory.orEmpty(),
-            myRemainingMinutes = (timerState.remainingSeconds / 60).coerceAtLeast(1),
-            myIsRunning = timerState.isRunning,
+            myRemainingMinutes = coFocusTimer.first,
+            myIsRunning = coFocusTimer.second,
             onCreateRoom = { viewModel.createCoFocusRoom() },
             onJoinRoom = { code -> viewModel.joinCoFocusRoom(code) },
             onLeaveRoom = { viewModel.leaveCoFocusRoom() },
@@ -567,7 +603,6 @@ private fun MomoTabContent(
     tasks: List<com.example.data.PlannerTask>,
     sessions: List<com.example.data.FocusSession>,
     messages: List<com.example.data.ChatMessage>,
-    timerState: com.example.ui.viewmodel.TimerState,
     settingsState: com.example.core.MomoSettingsSnapshot,
     aiBusy: Boolean,
     aiError: String?,
@@ -627,26 +662,30 @@ private fun MomoTabContent(
                 onSignOut = onSignOut,
             )
 
-            MomoTab.FOCUS -> FocusTimerScreen(
-                timerState = timerState,
-                tasks = tasks,
-                equippedAccessory = profile?.equippedAccessory.orEmpty(),
-                activeMixerLayerCount = settingsState.activeMixerLayers.size.coerceAtLeast(1),
-                coFocusMemberCount = coFocusMemberCount,
-                onOpenMixer = onOpenMixer,
-                onOpenCoFocus = onOpenCoFocus,
-                onSelectMode = { viewModel.selectFocusMode(it) },
-                onToggleRunning = { viewModel.toggleTimerRunning() },
-                onEndSession = { viewModel.endAndLogSession() },
-                onSelectTask = { title, mins -> viewModel.selectActiveTask(title, mins) },
-                onUpdateSettings = { sound, p, s, l, ambientOn, vol ->
-                    viewModel.updateTimerSettings(sound, p, s, l, ambientOn, vol)
-                },
-                onSelectAmbientSound = { viewModel.selectAmbientSound(it) },
-                onToggleAmbient = { viewModel.setAmbientEnabled(it) },
-                onVolumeChange = { viewModel.setAmbientVolume(it) },
-                onDismissCompleted = { viewModel.clearTimerCompletedMessage() },
-            )
+            MomoTab.FOCUS -> {
+                // Scoped strictly to the Focus tab so Habits, Stats, Home & AI never recompose every second.
+                val timerState by viewModel.timerState.collectAsStateWithLifecycle()
+                FocusTimerScreen(
+                    timerState = timerState,
+                    tasks = tasks,
+                    equippedAccessory = profile?.equippedAccessory.orEmpty(),
+                    activeMixerLayerCount = settingsState.activeMixerLayers.size.coerceAtLeast(1),
+                    coFocusMemberCount = coFocusMemberCount,
+                    onOpenMixer = onOpenMixer,
+                    onOpenCoFocus = onOpenCoFocus,
+                    onSelectMode = { viewModel.selectFocusMode(it) },
+                    onToggleRunning = { viewModel.toggleTimerRunning() },
+                    onEndSession = { viewModel.endAndLogSession() },
+                    onSelectTask = { title, mins -> viewModel.selectActiveTask(title, mins) },
+                    onUpdateSettings = { sound, p, s, l, ambientOn, vol ->
+                        viewModel.updateTimerSettings(sound, p, s, l, ambientOn, vol)
+                    },
+                    onSelectAmbientSound = { viewModel.selectAmbientSound(it) },
+                    onToggleAmbient = { viewModel.setAmbientEnabled(it) },
+                    onVolumeChange = { viewModel.setAmbientVolume(it) },
+                    onDismissCompleted = { viewModel.clearTimerCompletedMessage() },
+                )
+            }
 
             MomoTab.HABITS -> HabitsWellnessScreen(
                 profile = profile,

@@ -1,12 +1,14 @@
 package com.example.ui.components
 
-import androidx.compose.animation.Crossfade
+import android.content.res.Resources
+import android.util.LruCache
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -16,7 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,26 +56,40 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +99,13 @@ import com.example.R
 import com.example.core.LocalMomoStrings
 import com.example.data.MoodOption
 import com.example.data.WardrobeAccessory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 enum class MomoMotionState {
     WELCOME,
@@ -107,7 +130,7 @@ enum class MomoMotionState {
 
 /**
  * Multi-frame transparent claymation action sequences (background-removed PNG cutouts).
- * Momo lives directly on the app canvas with no frame, circle, or box around it.
+ * Tuned with crisp, lively frame cadences so Momo feels genuinely animated on screen.
  */
 enum class MomoActionClip(
     val frames: List<Int>,
@@ -121,7 +144,7 @@ enum class MomoActionClip(
             R.drawable.momo_cut_wave_2,
             R.drawable.momo_cut_wave_3,
         ),
-        defaultDurationsMs = listOf(520L, 420L, 520L, 420L),
+        defaultDurationsMs = listOf(280L, 220L, 280L, 220L),
     ),
 
     /** Wearing pastel over-ear headphones, calmly nodding & listening (Focus Timer). */
@@ -132,7 +155,7 @@ enum class MomoActionClip(
             R.drawable.momo_cut_focus_2,
             R.drawable.momo_cut_focus_1,
         ),
-        defaultDurationsMs = listOf(900L, 1050L, 780L, 950L),
+        defaultDurationsMs = listOf(460L, 520L, 420L, 480L),
     ),
 
     /** Holding a glass and pouring sparkling water from a mint bottle, then raising it proudly. */
@@ -143,7 +166,7 @@ enum class MomoActionClip(
             R.drawable.momo_cut_water_2,
             R.drawable.momo_cut_water_3,
         ),
-        defaultDurationsMs = listOf(700L, 620L, 620L, 980L),
+        defaultDurationsMs = listOf(340L, 280L, 280L, 440L),
     ),
 
     /** Joyful crouch -> jump cheering with stars -> wide-arm confetti leap -> happy landing clap. */
@@ -154,7 +177,7 @@ enum class MomoActionClip(
             R.drawable.momo_cut_celebrate_2,
             R.drawable.momo_cut_celebrate_3,
         ),
-        defaultDurationsMs = listOf(280L, 360L, 380L, 460L),
+        defaultDurationsMs = listOf(160L, 200L, 220L, 260L),
     ),
 
     /** Curious hand on chin -> thought cloud blink -> glowing lightbulb aha! -> warm chat wave. */
@@ -165,7 +188,7 @@ enum class MomoActionClip(
             R.drawable.momo_cut_think_2,
             R.drawable.momo_cut_think_3,
         ),
-        defaultDurationsMs = listOf(760L, 860L, 740L, 860L),
+        defaultDurationsMs = listOf(380L, 440L, 380L, 440L),
     );
 
     companion object {
@@ -181,6 +204,78 @@ enum class MomoActionClip(
             MomoMotionState.CELEBRATING -> CELEBRATE
         }
     }
+}
+
+/**
+ * In-memory cache of pre-decoded Momo PNG cutouts for zero-ghosting, hitch-free 60fps frame swaps.
+ */
+private object MomoBitmapCache {
+    private val cache = LruCache<Int, ImageBitmap>(24)
+
+    fun get(resId: Int): ImageBitmap? = synchronized(cache) { cache.get(resId) }
+
+    fun getOrDecode(resources: Resources, resId: Int): ImageBitmap? {
+        get(resId)?.let { return it }
+        val decoded = try {
+            ImageBitmap.imageResource(resources, resId)
+        } catch (_: Throwable) {
+            null
+        } ?: return null
+        synchronized(cache) {
+            cache.put(resId, decoded)
+        }
+        return decoded
+    }
+}
+
+private data class TapParticle(
+    val angleRad: Float,
+    val distanceFactor: Float,
+    val sizeDp: Float,
+    val color: Color,
+    val isHeart: Boolean,
+)
+
+private val DefaultTapParticles = listOf(
+    TapParticle(angleRad = (-135.0 * PI / 180.0).toFloat(), distanceFactor = 0.44f, sizeDp = 9f, color = Color(0xFFFF8FAB), isHeart = true),
+    TapParticle(angleRad = (-95.0 * PI / 180.0).toFloat(), distanceFactor = 0.50f, sizeDp = 8f, color = Color(0xFFFFD166), isHeart = false),
+    TapParticle(angleRad = (-48.0 * PI / 180.0).toFloat(), distanceFactor = 0.46f, sizeDp = 9f, color = Color(0xFFFF9EC4), isHeart = true),
+    TapParticle(angleRad = (-165.0 * PI / 180.0).toFloat(), distanceFactor = 0.39f, sizeDp = 7f, color = Color(0xFFA0E7C5), isHeart = false),
+    TapParticle(angleRad = (-15.0 * PI / 180.0).toFloat(), distanceFactor = 0.41f, sizeDp = 7f, color = Color(0xFFC5B4FF), isHeart = false),
+    TapParticle(angleRad = (-72.0 * PI / 180.0).toFloat(), distanceFactor = 0.37f, sizeDp = 6f, color = Color(0xFFFFE599), isHeart = false),
+    TapParticle(angleRad = (-118.0 * PI / 180.0).toFloat(), distanceFactor = 0.36f, sizeDp = 7f, color = Color(0xFFFFB5D0), isHeart = true),
+)
+
+private fun DrawScope.drawSparkleStar(center: Offset, radius: Float, color: Color, alpha: Float) {
+    val inner = radius * 0.34f
+    val path = Path().apply {
+        moveTo(center.x, center.y - radius)
+        quadraticTo(center.x + inner, center.y - inner, center.x + radius, center.y)
+        quadraticTo(center.x + inner, center.y + inner, center.x, center.y + radius)
+        quadraticTo(center.x - inner, center.y + inner, center.x - radius, center.y)
+        quadraticTo(center.x - inner, center.y - inner, center.x, center.y - radius)
+        close()
+    }
+    drawPath(path, color = color.copy(alpha = alpha))
+}
+
+private fun DrawScope.drawTinyHeart(center: Offset, radius: Float, color: Color, alpha: Float) {
+    val r = radius
+    val path = Path().apply {
+        moveTo(center.x, center.y + r * 0.85f)
+        cubicTo(
+            center.x - r * 1.15f, center.y + r * 0.05f,
+            center.x - r * 0.95f, center.y - r * 0.95f,
+            center.x, center.y - r * 0.25f,
+        )
+        cubicTo(
+            center.x + r * 0.95f, center.y - r * 0.95f,
+            center.x + r * 1.15f, center.y + r * 0.05f,
+            center.x, center.y + r * 0.85f,
+        )
+        close()
+    }
+    drawPath(path, color = color.copy(alpha = alpha))
 }
 
 enum class MomoTab(
@@ -406,8 +501,14 @@ fun MomoCircleArtwork(
 
 /**
  * Renders Momo directly inside the app space as a frameless transparent-background claymation
- * character with a soft grounded contact shadow beneath its feet (like Finch / Focus Friend).
- * Tapping Momo triggers a joyful jump-and-clap reaction burst while the shadow shrinks below it.
+ * character with a grounded contact shadow beneath its feet.
+ *
+ * Performance & feel:
+ * - Zero ghosting: swaps pre-decoded, cached [ImageBitmap] frames crisply (no slow Crossfade).
+ * - Zero 60fps recompositions: breathing, floating, tilt, shadow, and tap squash/stretch are
+ *   computed strictly inside `graphicsLayer {}` and `Canvas {}` lambdas from [State] / [Animatable].
+ * - Responsive tap feedback: `detectTapGestures` delivers instant press-down squash, snappy
+ *   spring pop-back, subtle haptic tap, celebrate burst, and floating sparkle/heart particles.
  */
 @Composable
 fun MomoDynamicAvatar(
@@ -424,57 +525,114 @@ fun MomoDynamicAvatar(
     animateFrames: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val resources = context.resources
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
     val accessory = WardrobeAccessory.fromRaw(accessoryRaw)
     val baseClip = actionClipOverride ?: MomoActionClip.fromMotionState(motionState)
     val shadowColor = MaterialTheme.colorScheme.onBackground
 
-    var tapPopTrigger by remember { mutableIntStateOf(0) }
+    // Automatically pause continuous loops on small secondary avatars (chat bubbles, wardrobe icons).
+    val shouldAnimate = animateFrames && size >= 56.dp
+
     var burstActive by remember { mutableStateOf(false) }
+    var burstNonce by remember { mutableIntStateOf(0) }
     var frameIndex by remember(baseClip) { mutableIntStateOf(0) }
     var lastBurstKey by remember { mutableIntStateOf(celebrateBurstKey) }
 
-    // Tactile squash-and-stretch spring pop when tapped
-    val tapScaleX by animateFloatAsState(
-        targetValue = if (tapPopTrigger % 2 == 1) 1.09f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        finishedListener = {
-            if (tapPopTrigger % 2 == 1) tapPopTrigger++
-        },
-        label = "momo_tap_scale_x",
-    )
-    val tapScaleY by animateFloatAsState(
-        targetValue = if (tapPopTrigger % 2 == 1) 0.93f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "momo_tap_scale_y",
-    )
+    // Interruptible Animatables so rapid consecutive taps always react instantly.
+    val tapScaleX = remember { Animatable(1f) }
+    val tapScaleY = remember { Animatable(1f) }
+    val tapJumpDp = remember { Animatable(0f) }
+    val particleProgress = remember { Animatable(1f) }
+
+    fun triggerTapBurst() {
+        burstNonce++
+        burstActive = true
+        scope.launch {
+            tapScaleX.snapTo(1.12f)
+            tapScaleY.snapTo(0.88f)
+            tapJumpDp.snapTo(2f)
+            launch {
+                tapScaleX.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                )
+            }
+            launch {
+                tapScaleY.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                )
+            }
+            launch {
+                tapJumpDp.animateTo(
+                    targetValue = -11f,
+                    animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
+                )
+                tapJumpDp.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                )
+            }
+            launch {
+                particleProgress.snapTo(0f)
+                particleProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 620, easing = FastOutSlowInEasing),
+                )
+            }
+        }
+    }
 
     LaunchedEffect(celebrateBurstKey) {
         if (celebrateBurstKey != lastBurstKey) {
             lastBurstKey = celebrateBurstKey
-            tapPopTrigger++
-            burstActive = true
+            triggerTapBurst()
         }
     }
 
     val activeClip = if (burstActive) MomoActionClip.CELEBRATE else baseClip
+
+    // Pre-decode and cache all frames of the active clip off the main thread for hitch-free swaps.
+    LaunchedEffect(activeClip, shouldAnimate) {
+        if (shouldAnimate) {
+            withContext(Dispatchers.Default) {
+                activeClip.frames.forEach { resId ->
+                    MomoBitmapCache.getOrDecode(resources, resId)
+                }
+                if (interactiveBounce) {
+                    MomoActionClip.CELEBRATE.frames.forEach { resId ->
+                        MomoBitmapCache.getOrDecode(resources, resId)
+                    }
+                }
+            }
+        }
+    }
+
     val speedMultiplier = when {
         burstActive -> 0.85f
-        motionState == MomoMotionState.TIRED -> 1.35f
-        motionState == MomoMotionState.FOCUS_RUNNING -> 0.96f
-        motionState == MomoMotionState.FOCUSED -> 1.15f
-        motionState == MomoMotionState.THINKING -> 0.82f
-        motionState == MomoMotionState.HAPPY -> 0.88f
+        motionState == MomoMotionState.TIRED -> 1.32f
+        motionState == MomoMotionState.FOCUS_RUNNING -> 0.94f
+        motionState == MomoMotionState.FOCUSED -> 1.12f
+        motionState == MomoMotionState.THINKING -> 0.90f
+        motionState == MomoMotionState.HAPPY -> 0.86f
         else -> 1.0f
     }
 
-    LaunchedEffect(activeClip, speedMultiplier, animateFrames) {
-        if (!animateFrames) {
+    LaunchedEffect(activeClip, burstNonce, speedMultiplier, shouldAnimate) {
+        if (!shouldAnimate && !burstActive) {
             frameIndex = 0
             return@LaunchedEffect
         }
@@ -483,7 +641,7 @@ fun MomoDynamicAvatar(
         if (burstActive) {
             for (i in frames.indices) {
                 frameIndex = i
-                val d = (durations.getOrElse(i) { 360L } * speedMultiplier).toLong().coerceAtLeast(220L)
+                val d = (durations.getOrElse(i) { 200L } * speedMultiplier).toLong().coerceAtLeast(130L)
                 delay(d)
             }
             burstActive = false
@@ -492,7 +650,7 @@ fun MomoDynamicAvatar(
             var idx = frameIndex % frames.size
             while (true) {
                 frameIndex = idx
-                val d = (durations.getOrElse(idx) { 580L } * speedMultiplier).toLong().coerceAtLeast(320L)
+                val d = (durations.getOrElse(idx) { 360L } * speedMultiplier).toLong().coerceAtLeast(160L)
                 delay(d)
                 idx = (idx + 1) % frames.size
             }
@@ -500,104 +658,85 @@ fun MomoDynamicAvatar(
     }
 
     val safeFrameIndex = frameIndex % activeClip.frames.size
-    val currentFrameRes = if (animateFrames) {
+    val currentFrameRes = if (shouldAnimate || burstActive) {
         activeClip.frames.getOrElse(safeFrameIndex) { drawableRes }
     } else {
         activeClip.frames.firstOrNull() ?: drawableRes
     }
-
-    // Silky-smooth 60fps secondary life motion (breathing, soft float, gentle sway)
-    val motionCycleMs = when (activeClip) {
-        MomoActionClip.CELEBRATE -> 640
-        MomoActionClip.WAVE -> 1950
-        MomoActionClip.WATER -> 2350
-        MomoActionClip.THINK -> 2550
-        MomoActionClip.FOCUS -> 3400
+    val cachedBitmap = remember(currentFrameRes, resources) {
+        MomoBitmapCache.getOrDecode(resources, currentFrameRes)
     }
-    val smoothPhase = if (animateFrames) {
-        val transition = rememberInfiniteTransition(label = "momo_smooth_${activeClip.name}")
-        val phase by transition.animateFloat(
+
+    // Continuous silky 60fps breathing phase held strictly as State<Float> (never delegated with `by`).
+    val smoothPhaseState: State<Float> = if (shouldAnimate) {
+        val transition = rememberInfiniteTransition(label = "momo_life_${activeClip.name}")
+        transition.animateFloat(
             initialValue = 0f,
-            targetValue = 1f,
+            targetValue = (2f * PI).toFloat(),
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = motionCycleMs, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
+                animation = tween(
+                    durationMillis = when (activeClip) {
+                        MomoActionClip.CELEBRATE -> 1000
+                        MomoActionClip.WAVE -> 2400
+                        MomoActionClip.WATER -> 2700
+                        MomoActionClip.THINK -> 2900
+                        MomoActionClip.FOCUS -> 3200
+                    },
+                    easing = LinearEasing,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            label = "momo_smooth_phase",
+            label = "momo_breath_angle",
         )
-        phase
     } else {
-        0.5f
+        remember { mutableFloatStateOf(0f) }
     }
 
     val isAirborne = activeClip == MomoActionClip.CELEBRATE && (safeFrameIndex == 1 || safeFrameIndex == 2)
-    val floatAmpDp = when {
-        !animateFrames -> 0f
-        activeClip == MomoActionClip.CELEBRATE -> if (isAirborne) -6f else 0f
-        activeClip == MomoActionClip.WAVE -> -3.2f * smoothPhase
-        activeClip == MomoActionClip.WATER -> -1.8f * smoothPhase
-        activeClip == MomoActionClip.THINK -> -2.2f * smoothPhase
-        activeClip == MomoActionClip.FOCUS -> -1.4f * smoothPhase
-        else -> 0f
-    }
-    val breatheScaleX = when {
-        !animateFrames -> 1f
-        activeClip == MomoActionClip.CELEBRATE -> if (isAirborne) 0.985f else 1.02f
-        activeClip == MomoActionClip.FOCUS -> 0.992f + 0.022f * smoothPhase
-        else -> 0.995f + 0.016f * smoothPhase
-    }
-    val breatheScaleY = when {
-        !animateFrames -> 1f
-        activeClip == MomoActionClip.CELEBRATE -> if (isAirborne) 1.035f else 0.98f
-        activeClip == MomoActionClip.FOCUS -> 0.992f + 0.022f * smoothPhase
-        else -> 0.992f + 0.022f * smoothPhase
-    }
-    val gentleTiltDeg = when {
-        !animateFrames -> 0f
-        activeClip == MomoActionClip.WAVE -> -1.8f + 3.6f * smoothPhase
-        activeClip == MomoActionClip.THINK -> -1.6f + 3.2f * smoothPhase
-        activeClip == MomoActionClip.WATER -> -1.2f + 2.4f * smoothPhase
-        activeClip == MomoActionClip.CELEBRATE -> -2.0f + 4.0f * smoothPhase
-        activeClip == MomoActionClip.FOCUS -> -0.7f + 1.4f * smoothPhase
-        else -> 0f
-    }
-
-    val smoothFloatY by animateFloatAsState(
-        targetValue = floatAmpDp,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-        label = "momo_float_y",
-    )
-
-    val shadowScale by animateFloatAsState(
-        targetValue = if (isAirborne) 0.62f else (1f - 0.06f * smoothPhase),
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "momo_shadow_scale",
-    )
-    val shadowAlpha by animateFloatAsState(
-        targetValue = if (isAirborne) 0.08f else (0.17f - 0.02f * smoothPhase),
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "momo_shadow_alpha",
-    )
-
-    val crossfadeDurationMs = when (activeClip) {
-        MomoActionClip.CELEBRATE -> 160
-        MomoActionClip.WAVE -> 220
-        MomoActionClip.WATER -> 260
-        MomoActionClip.THINK -> 250
-        MomoActionClip.FOCUS -> 320
-    }
-
     val showGroundedShadow = size >= 60.dp
 
-    val clickableModifier = if (interactiveBounce) {
-        Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = {
-                tapPopTrigger++
-                burstActive = true
-            },
-        )
+    val tapModifier = if (interactiveBounce) {
+        Modifier
+            .semantics {
+                role = Role.Button
+                this.contentDescription = contentDescription
+                onClick {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    triggerTapBurst()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        // Instant press-down squash feedback
+                        scope.launch {
+                            tapScaleX.animateTo(1.10f, tween(durationMillis = 65))
+                        }
+                        scope.launch {
+                            tapScaleY.animateTo(0.89f, tween(durationMillis = 65))
+                        }
+                        scope.launch {
+                            tapJumpDp.animateTo(2.5f, tween(durationMillis = 65))
+                        }
+                        val released = tryAwaitRelease()
+                        if (released) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            triggerTapBurst()
+                        } else {
+                            scope.launch {
+                                tapScaleX.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                            }
+                            scope.launch {
+                                tapScaleY.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                            }
+                            scope.launch {
+                                tapJumpDp.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                            }
+                        }
+                    },
+                )
+            }
     } else {
         Modifier
     }
@@ -605,50 +744,97 @@ fun MomoDynamicAvatar(
     Box(
         modifier = modifier
             .size(size)
-            .then(clickableModifier)
+            .then(tapModifier)
             .testTag("momo_avatar_${accessory.name.lowercase()}"),
         contentAlignment = Alignment.Center,
     ) {
-        // Soft grounded elliptical contact shadow directly on the app canvas
+        // Soft grounded elliptical contact shadow directly on the canvas (draw-phase reads only).
         if (showGroundedShadow) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val shadowW = this.size.width * 0.56f * shadowScale
-                val shadowH = this.size.height * 0.085f * shadowScale
+                val breathSin = if (shouldAnimate) sin(smoothPhaseState.value) else 0f
+                val jumpLift = (-tapJumpDp.value).coerceAtLeast(0f) / 14f
+                val airborneFactor = if (isAirborne) 0.28f else 0f
+                val scale = (1f - 0.05f * ((breathSin + 1f) * 0.5f) - airborneFactor - jumpLift * 0.22f)
+                    .coerceIn(0.45f, 1.05f)
+                val alpha = (0.17f - 0.025f * ((breathSin + 1f) * 0.5f) - (if (isAirborne) 0.07f else 0f) - jumpLift * 0.05f)
+                    .coerceIn(0.05f, 0.20f)
+                val shadowW = this.size.width * 0.56f * scale
+                val shadowH = this.size.height * 0.085f * scale
                 val topLeftX = (this.size.width - shadowW) / 2f
                 val topLeftY = this.size.height * 0.875f - shadowH / 2f
                 drawOval(
-                    color = shadowColor.copy(alpha = shadowAlpha),
+                    color = shadowColor.copy(alpha = alpha),
                     topLeft = Offset(topLeftX, topLeftY),
                     size = Size(shadowW, shadowH),
                 )
             }
         }
 
-        // Frameless transparent claymation character with fluid 60fps breathing & soft pose dissolves
+        // Frameless transparent claymation character: crisp swap + GPU-only 60fps breathing/tilt/bounce.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationY = smoothFloatY.dp.toPx()
-                    rotationZ = gentleTiltDeg
-                    scaleX = tapScaleX * breatheScaleX
-                    scaleY = tapScaleY * breatheScaleY
+                    transformOrigin = TransformOrigin(0.5f, 0.86f)
+                    val angle = smoothPhaseState.value
+                    val breathWave = if (shouldAnimate) sin(angle) else 0f
+                    val swayWave = if (shouldAnimate) cos(angle * 0.5f) else 0f
+                    val breathNorm = (breathWave + 1f) * 0.5f
+
+                    val floatAmp = when {
+                        !shouldAnimate -> 0f
+                        activeClip == MomoActionClip.CELEBRATE -> if (isAirborne) -5.5f else 0f
+                        activeClip == MomoActionClip.WAVE -> -3.0f * breathNorm
+                        activeClip == MomoActionClip.WATER -> -1.8f * breathNorm
+                        activeClip == MomoActionClip.THINK -> -2.2f * breathNorm
+                        activeClip == MomoActionClip.FOCUS -> -1.4f * breathNorm
+                        else -> 0f
+                    }
+                    val bScaleX = when {
+                        !shouldAnimate -> 1f
+                        activeClip == MomoActionClip.CELEBRATE -> if (isAirborne) 0.97f else 1.025f
+                        activeClip == MomoActionClip.FOCUS -> 0.99f + 0.024f * breathNorm
+                        else -> 0.99f + 0.020f * breathNorm
+                    }
+                    val bScaleY = when {
+                        !shouldAnimate -> 1f
+                        activeClip == MomoActionClip.CELEBRATE -> if (isAirborne) 1.045f else 0.975f
+                        activeClip == MomoActionClip.FOCUS -> 0.99f + 0.024f * breathNorm
+                        else -> 0.986f + 0.028f * breathNorm
+                    }
+                    val tiltDeg = when {
+                        !shouldAnimate -> 0f
+                        activeClip == MomoActionClip.WAVE -> 2.1f * swayWave
+                        activeClip == MomoActionClip.THINK -> 1.8f * swayWave
+                        activeClip == MomoActionClip.WATER -> 1.4f * swayWave
+                        activeClip == MomoActionClip.CELEBRATE -> 2.8f * swayWave
+                        activeClip == MomoActionClip.FOCUS -> 1.1f * swayWave
+                        else -> 0f
+                    }
+
+                    translationY = (floatAmp + tapJumpDp.value).dp.toPx()
+                    rotationZ = tiltDeg
+                    scaleX = tapScaleX.value * bScaleX
+                    scaleY = tapScaleY.value * bScaleY
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(
-                targetState = currentFrameRes,
-                animationSpec = tween(durationMillis = crossfadeDurationMs, easing = FastOutSlowInEasing),
-                label = "momo_frame_crossfade",
-            ) { frameRes ->
+            if (cachedBitmap != null) {
                 Image(
-                    painter = painterResource(id = frameRes),
+                    bitmap = cachedBitmap,
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = currentFrameRes),
                     contentDescription = contentDescription,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // Only draw BOW accessory overlay; the mint green sprout is part of Momo's claymation art
+            // Only draw BOW accessory overlay; the mint green sprout is part of Momo's claymation art.
             if (accessory == WardrobeAccessory.BOW) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val w = this.size.width
@@ -672,6 +858,31 @@ fun MomoDynamicAvatar(
                     drawPath(leftWing, color = bowColor)
                     drawPath(rightWing, color = bowColor)
                     drawCircle(color = bowShade, radius = w * 0.044f, center = Offset(cx, cy))
+                }
+            }
+        }
+
+        // Sparkle & heart particle burst overlay on tap/celebrate (strictly draw-phase reads).
+        if (interactiveBounce || celebrateBurstKey > 0) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val p = particleProgress.value
+                if (p >= 0.99f) return@Canvas
+                val alpha = (1f - p * p).coerceIn(0f, 1f)
+                val origin = Offset(this.size.width * 0.5f, this.size.height * 0.42f)
+                val baseDim = this.size.minDimension
+                val travel = 0.20f + 0.85f * p
+                DefaultTapParticles.forEach { particle ->
+                    val dist = baseDim * particle.distanceFactor * travel
+                    val center = Offset(
+                        x = origin.x + cos(particle.angleRad) * dist,
+                        y = origin.y + sin(particle.angleRad) * dist - (p * 10.dp.toPx()),
+                    )
+                    val radius = (particle.sizeDp * (0.65f + 0.55f * (1f - p))).dp.toPx()
+                    if (particle.isHeart) {
+                        drawTinyHeart(center, radius, particle.color, alpha)
+                    } else {
+                        drawSparkleStar(center, radius, particle.color, alpha)
+                    }
                 }
             }
         }

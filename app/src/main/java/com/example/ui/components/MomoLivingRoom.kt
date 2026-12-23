@@ -129,7 +129,7 @@ fun MomoLivingRoomStage(
     val tertiary = MaterialTheme.colorScheme.tertiary
 
     val transition = rememberInfiniteTransition(label = "momo_room_ambient")
-    val shimmer by transition.animateFloat(
+    val shimmerState = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -138,7 +138,7 @@ fun MomoLivingRoomStage(
         ),
         label = "room_shimmer",
     )
-    val drift by transition.animateFloat(
+    val driftState = transition.animateFloat(
         initialValue = 0f,
         targetValue = 6.28318f,
         animationSpec = infiniteRepeatable(
@@ -162,6 +162,8 @@ fun MomoLivingRoomStage(
             .testTag("momo_living_room"),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val shimmer = shimmerState.value
+            val drift = driftState.value
             val w = size.width
             val h = size.height
 

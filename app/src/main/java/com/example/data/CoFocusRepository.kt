@@ -1,19 +1,18 @@
 package com.example.data
 
+import android.content.Context
 import androidx.annotation.Keep
-import com.google.firebase.Firebase
+import com.example.R
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
-import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
-
-private const val FIRESTORE_DB_ID = "ai-studio-android-4f0710ae-0e8d-41b9-93b2-b8466c5e0504"
 
 @Keep
 @IgnoreExtraProperties
@@ -32,8 +31,13 @@ data class CoFocusMember(
  * Manages real-time silent Co-Focus room presence in Firestore under coFocusRooms/{roomCode}/members/{userId}.
  * Strictly no chat, no fake bot users — only real signed-in companions sharing calm ambient presence.
  */
-class CoFocusRepository {
-    private val db by lazy { Firebase.firestore(FIRESTORE_DB_ID) }
+class CoFocusRepository(private val db: FirebaseFirestore) {
+
+    constructor(context: Context) : this(
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
+    )
 
     fun normalizeRoomCode(raw: String): String =
         raw.uppercase(Locale.US).filter { it.isLetterOrDigit() }.take(8)

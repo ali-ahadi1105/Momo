@@ -44,7 +44,7 @@ service cloud.firestore {
         data.waterGoalCups is int && data.waterGoalCups >= 1 && data.waterGoalCups <= 20 &&
         data.waterDateKey is string && data.waterDateKey.size() >= 8 && data.waterDateKey.size() <= 20 &&
         data.currentMood in ['CALM', 'HAPPY', 'TIRED', 'FOCUSED'] &&
-        data.equippedAccessory in ['SPROUT', 'GLASSES', 'BOW', 'NONE'] &&
+        data.equippedAccessory in ['SPROUT', 'BOW', 'NONE'] &&
         data.blooms is int && data.blooms >= 0 && data.blooms <= 10000 &&
         (!('lastActiveDateKey' in data) || (data.lastActiveDateKey is string && data.lastActiveDateKey.size() <= 20)) &&
         isValidTimestamp(data.createdAt) &&
@@ -251,7 +251,7 @@ service cloud.firestore {
         ]) &&
         incoming().userId == memberId &&
         incoming().displayName is string && incoming().displayName.size() >= 1 && incoming().displayName.size() <= 32 &&
-        incoming().equippedAccessory in ['SPROUT', 'GLASSES', 'BOW', 'NONE'] &&
+        incoming().equippedAccessory in ['SPROUT', 'BOW', 'NONE'] &&
         incoming().status in ['READY', 'FOCUSING'] &&
         incoming().remainingMinutes is int && incoming().remainingMinutes >= 0 && incoming().remainingMinutes <= 180 &&
         incoming().waveNonce is int &&
