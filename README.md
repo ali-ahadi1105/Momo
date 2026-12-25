@@ -2,12 +2,17 @@
 
 Momo is a calm, claymation-inspired Android focus and wellness app built with **Kotlin** and **Jetpack Compose (Material 3)**. Rather than keeping its mascot inside a rigid box or circular frame, Momo lives directly inside an atmospheric room that shifts with the time of day, unlocks cozy decor as you progress, reacts with crisp 60fps squash-and-stretch animations and particle bursts when tapped, and supports both cloud-synced Google accounts and an offline Guest Mode.
 
-<!-- Replace these placeholders with your recorded assets -->
-> **Demo GIF Placeholder:** `![Momo Demo GIF](docs/demo.gif)`
->
-> | Home Living Room | Focus Timer & Mixer | Habits & Hydration | Energy Patterns | Co-Focus Room |
-> | :---: | :---: | :---: | :---: | :---: |
-> | `![Home](docs/screen_home.png)` | `![Focus](docs/screen_focus.png)` | `![Habits](docs/screen_habits.png)` | `![Stats](docs/screen_stats.png)` | `![Co-Focus](docs/screen_cofocus.png)` |
+<p align="center">
+  <img src="docs/demo.gif" alt="Momo Demo Reel" width="320" />
+</p>
+
+<p align="center">
+  <a href="docs/momo_demo_reel.mp4"><strong>▶ Watch full 1080×1920 Demo Reel (with music)</strong></a>
+</p>
+
+| Home (Light) | Home (Dark) | Focus Timer | Habits & Wellness | Statistics | Momo Buddy |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| ![Home Light](docs/screen_home.png) | ![Home Dark](docs/screen_home_dark.png) | ![Focus Timer](docs/screen_focus.png) | ![Habits](docs/screen_habits.png) | ![Stats](docs/screen_stats.png) | ![Momo Buddy](docs/screen_momo_ai.png) |
 
 ---
 
@@ -94,3 +99,5 @@ To compile and run this project locally in Android Studio or via CLI, make sure 
 ## Audio Attribution
 
 Ambient focus recordings are streamed and cached locally from Creative Commons / public-domain Wikimedia Commons MP3 transcodes. See `AmbientSound` in `app/src/main/java/com/example/core/AmbientSoundPlayer.kt` for track details and license notes.
+
+Promo reel background music: *"Soft Corporate"* by MusicLFiles (`filmmusic.io`, CC BY 4.0).
